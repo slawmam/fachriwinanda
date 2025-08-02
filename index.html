@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AYCE Timer 90 Menit</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #f5f5f5;
+      text-align: center;
+      padding: 20px;
+    }
+    h1 {
+      color: #d35400;
+      margin-bottom: 30px;
+    }
+    .card {
+      background-color: white;
+      border-radius: 12px;
+      padding: 25px;
+      max-width: 500px;
+      margin: auto;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    .info {
+      font-size: 18px;
+      margin: 10px 0;
+    }
+    #timer {
+      font-size: 36px;
+      font-weight: bold;
+      color: #e74c3c;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <h1>AYCE Timer 90 Menit</h1>
+  <div class="card">
+    <div class="info" id="nomorMeja">Nomor Meja: </div>
+    <div class="info" id="namaTamu">Nama: </div>
+    <div class="info" id="waktuMulai">Waktu Mulai: </div>
+    <div class="info" id="waktuSelesai">Waktu Selesai: </div>
+    <div id="timer">00:00:00</div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, get, child } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      databaseURL: "https://aycetimerpesonamusi-default-rtdb.asia-southeast1.firebasedatabase.app"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const meja = urlParams.get('table');
+
+    async function fetchData() {
+      try {
+        const snapshot = await get(child(ref(db), `meja/${meja}`));
+        if (snapshot.exists()) {
+          const data = snapshot.val();
+          document.getElementById('nomorMeja').innerText = `Nomor Meja: ${meja}`;
+          document.getElementById('namaTamu').innerText = `Nama: ${data.nama}`;
+          document.getElementById('waktuMulai').innerText = `Waktu Mulai: ${data.mulai}`;
+          document.getElementById('waktuSelesai').innerText = `Waktu Selesai: ${data.selesai}`;
+
+          const selesai = new Date(data.selesai.replace(" ", "T") + "+07:00");
+          startCountdown(selesai);
+        } else {
+          alert("Data tidak ditemukan untuk meja: " + meja);
+        }
+      } catch (error) {
+        console.error(error);
+        alert("Gagal mengambil data dari Firebase.");
+      }
+    }
+
+    function startCountdown(selesaiTime) {
+      function updateCountdown() {
+        const now = new Date();
+        const diff = selesaiTime - now;
+
+        if (diff <= 0) {
+          document.getElementById("timer").innerText = "WAKTU HABIS";
+          return;
+        }
+
+        const hours = Math.floor(diff / (1000 * 60 * 60));
+        const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+        document.getElementById("timer").innerText = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+      }
+
+      updateCountdown();
+      setInterval(updateCountdown, 1000);
+    }
+
+    fetchData();
+  </script>
+</body>
+</html>
